@@ -1,0 +1,73 @@
+# Zorin OS 18.1 Pro - automatic install (Ubiquity preseed)
+#
+# How it boots (see zorin-grub.cfg and ventoy/ventoy.json):
+#   - Ventoy "injection" puts this file at /preseed.cfg in the initramfs;
+#     casper (scripts/casper-bottom/24preseed) loads /preseed.cfg on its own.
+#   - Ventoy "conf_replace" swaps /boot/grub/grub.cfg so the kernel line has
+#     "automatic-ubiquity", which starts Ubiquity with --automatic: only pages
+#     whose questions are NOT answered here are shown.
+#
+# Zorin has no official docs for unattended installs; keys below were checked
+# against the Ubiquity shipped in Zorin-OS-18.1 Pro (casper + ubiquity plugins).
+#
+# On purpose, the disk is NOT preseeded: the "Installation type" page is shown
+# every time so the technician chooses the disk. Nothing is erased without it.
+
+# Language / locale
+d-i debian-installer/locale string en_US.UTF-8
+d-i debian-installer/language string en
+d-i debian-installer/country string US
+d-i localechooser/languagelist select en
+d-i localechooser/supported-locales multiselect en_US.UTF-8
+
+# Keyboard: US
+d-i console-setup/ask_detect boolean false
+d-i keyboard-configuration/modelcode string pc105
+d-i keyboard-configuration/layoutcode string us
+d-i keyboard-configuration/variantcode string
+d-i keyboard-configuration/xkb-keymap select us
+d-i keyboard-configuration/layout select English (US)
+d-i keyboard-configuration/variant select English (US)
+
+# Clock
+d-i time/zone string America/New_York
+d-i clock-setup/utc boolean true
+d-i clock-setup/ntp boolean true
+
+# Hostname
+d-i netcfg/get_hostname string zorin-pc
+d-i netcfg/get_domain string
+
+# User: fixed account, temporary password (SHA-512 hash; the clear text is
+# not stored here). success_command below forces a change at first login.
+d-i passwd/user-fullname string VicPro Admin
+d-i passwd/username string vicpro
+d-i passwd/user-password-crypted password @@ZORIN_PASSWORD_HASH@@
+d-i passwd/auto-login boolean false
+d-i user-setup/allow-password-weak boolean true
+d-i user-setup/encrypt-home boolean false
+
+# "Updates and other software" page
+ubiquity ubiquity/minimal_install boolean false
+ubiquity ubiquity/download_updates boolean true
+ubiquity ubiquity/use_nonfree boolean true
+
+# Partitioning: intentionally left out (the technician picks the disk).
+
+# After install:
+#  - Disable the Zorin welcome tour (gnome-tour) at first login. It is started
+#    by an autostart entry copied from /etc/skel into every new home; remove
+#    it from skel (future users) and from homes already created (vicpro).
+#    The Tour app stays installed and can still be opened from the menu.
+#  - Expire the temporary password so GDM asks for a new one at first login.
+#    Guarded so a manual install with another user is untouched.
+ubiquity ubiquity/success_command string \
+    rm -f /target/etc/skel/.config/autostart/zorin-gnome-tour-autostart.desktop \
+          /target/home/*/.config/autostart/zorin-gnome-tour-autostart.desktop; \
+    if chroot /target id vicpro >/dev/null 2>&1; then \
+        chroot /target chage -d 0 vicpro; \
+    fi
+
+# Reboot at the end without waiting for a click ("noprompt" on the kernel line
+# skips casper's "remove the installation medium" prompt).
+ubiquity ubiquity/reboot boolean true
