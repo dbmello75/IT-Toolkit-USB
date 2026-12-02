@@ -193,7 +193,8 @@ ZORIN_PASSWORD_HASH="$(openssl passwd -6)" USB_MOUNT=/mnt/ventoy ./deploy.sh
 ```
 
 The answers were checked against Zorin OS 18.1 Pro, and the install was tested
-on hardware with that ISO. Zorin publishes no unattended-install documentation.
+on hardware with that ISO in UEFI mode. Legacy BIOS boot (`zorin-isolinux.cfg`)
+has not been tested. Zorin publishes no unattended-install documentation.
 Before using a newer `Zorin-Pro_VTNORMAL.iso`, test one install. Zorin OS Pro
 Lite is not wired to this automation.
 
