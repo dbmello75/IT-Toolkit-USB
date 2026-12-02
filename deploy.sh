@@ -33,9 +33,7 @@ trap 'rm -rf -- "$work_dir"' EXIT
 stage="$work_dir/files"
 mkdir -p "$stage"/{auto,config,tools,ventoy}
 cp -a "$ROOT_DIR/ventoy/." "$stage/ventoy/"
-mkdir -p "$stage/tools/GLPI"
 cp -p "$ROOT_DIR"/tools/{update-usb.sh,update-usb.ps1,Windows-Info.cmd,Windows-Info.ps1} "$stage/tools/"
-cp "$ROOT_DIR"/tools/GLPI/{GLPI-Agent.cmd,GLPI.env.example} "$stage/tools/GLPI/"
 cp "$ROOT_DIR"/auto/{en-us_bios-key.xml,en-us_safe-part.xml,pt-br_bios-key.xml,pt-br_safe-part.xml,zorin-grub.cfg,zorin-isolinux.cfg} "$stage/auto/"
 cp "$ROOT_DIR/config/manifest.json" "$stage/config/"
 cp "$DISPLAY_DIR"/auto/{xibo-auto.cfg,xibo-grub.cfg} "$stage/auto/"
