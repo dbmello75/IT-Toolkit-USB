@@ -36,9 +36,46 @@ cp -a "$ROOT_DIR/ventoy/." "$stage/ventoy/"
 mkdir -p "$stage/tools/GLPI"
 cp -p "$ROOT_DIR"/tools/{update-usb.sh,update-usb.ps1,Windows-Info.cmd,Windows-Info.ps1} "$stage/tools/"
 cp "$ROOT_DIR"/tools/GLPI/{GLPI-Agent.cmd,GLPI.env.example} "$stage/tools/GLPI/"
-cp "$ROOT_DIR"/auto/{en-us_bios-key.xml,en-us_safe-part.xml,pt-br_bios-key.xml,pt-br_safe-part.xml,zorin-autoinstall.yaml} "$stage/auto/"
+cp "$ROOT_DIR"/auto/{en-us_bios-key.xml,en-us_safe-part.xml,pt-br_bios-key.xml,pt-br_safe-part.xml,zorin-grub.cfg,zorin-isolinux.cfg} "$stage/auto/"
 cp "$ROOT_DIR/config/manifest.json" "$stage/config/"
 cp "$DISPLAY_DIR"/auto/{xibo-auto.cfg,xibo-grub.cfg} "$stage/auto/"
+
+# Zorin OS: auto/zorin-auto.seed is a template, because this repository is
+# public. The temporary password hash is filled in here and the preseed only
+# reaches the USB inside auto/zorin-inject.tar.gz (Ventoy injection puts it at
+# /preseed.cfg in the initramfs). It is never part of the public package.
+zorin_seed="$ROOT_DIR/auto/zorin-auto.seed"
+if [[ "$(grep -c '@@ZORIN_PASSWORD_HASH@@' "$zorin_seed")" != 1 ]]; then
+    echo "[FAIL] $zorin_seed must contain @@ZORIN_PASSWORD_HASH@@ exactly once." >&2
+    exit 1
+fi
+if [[ "${1:-}" == "--check" ]]; then
+    zorin_hash='!'
+elif [[ -n "${ZORIN_PASSWORD_HASH:-}" ]]; then
+    zorin_hash=$ZORIN_PASSWORD_HASH
+else
+    read -rsp "Zorin temporary password (user vicpro): " zorin_pw; echo
+    read -rsp "Confirm Zorin temporary password: " zorin_pw2; echo
+    if [[ -z "$zorin_pw" || "$zorin_pw" != "$zorin_pw2" ]]; then
+        echo "[FAIL] Zorin password empty or the two entries differ." >&2
+        exit 1
+    fi
+    zorin_hash="$(printf '%s\n' "$zorin_pw" | openssl passwd -6 -stdin)"
+    unset zorin_pw zorin_pw2
+fi
+if [[ "$zorin_hash" != '!' && "$zorin_hash" != '$6$'* ]]; then
+    echo "[FAIL] ZORIN_PASSWORD_HASH must be a SHA-512 crypt hash (\$6\$...)." >&2
+    exit 1
+fi
+mkdir -p "$work_dir/zorin"
+python3 -I - "$zorin_seed" "$work_dir/zorin/preseed.cfg" "$zorin_hash" <<'PY'
+import sys
+from pathlib import Path
+seed = Path(sys.argv[1]).read_text()
+Path(sys.argv[2]).write_text(seed.replace("@@ZORIN_PASSWORD_HASH@@", sys.argv[3]))
+PY
+tar --owner=0 --group=0 --numeric-owner -czf "$stage/auto/zorin-inject.tar.gz" \
+    -C "$work_dir/zorin" preseed.cfg
 
 python3 - "$stage" "$PROFILE" <<'PY'
 import json
@@ -61,7 +98,7 @@ images = {
 }
 for section, rules in config.items():
     plugin = section.removesuffix("_legacy").removesuffix("_uefi")
-    if plugin not in {"menu_alias", "menu_tip", "auto_install", "conf_replace"}:
+    if plugin not in {"menu_alias", "menu_tip", "auto_install", "conf_replace", "injection"}:
         continue
     seen = set()
     for rule in rules:
@@ -70,8 +107,10 @@ for section, rules in config.items():
         if key in seen:
             sys.exit(f"[FAIL] Duplicate {section} rule for {key}")
         seen.add(key)
-        if plugin in {"auto_install", "conf_replace"} and image not in images:
+        if plugin in {"auto_install", "conf_replace", "injection"} and image not in images:
             sys.exit(f"[FAIL] {section} image missing from manifest: {image}")
+        if plugin == "injection":
+            check_file(rule["archive"])
         if plugin == "auto_install":
             templates = rule["template"]
             for template in [templates] if isinstance(templates, str) else templates:
@@ -100,9 +139,10 @@ run_remote() {
 
 package=it-toolkit-files.tar.gz
 checksum=it-toolkit-files.sha256
-# The active preseed contains local account password hashes. Keep the boot files
+# The active preseeds contain local account password hashes. Keep the boot files
 # together on the administratively prepared USB and out of the public archive.
 tar --exclude=./auto/xibo-auto.cfg --exclude=./auto/xibo-grub.cfg \
+    --exclude=./auto/zorin-inject.tar.gz \
     --owner=0 --group=0 --numeric-owner -czf "$work_dir/$package" -C "$stage" .
 (cd "$work_dir" && sha256sum "$package" > "$checksum")
 

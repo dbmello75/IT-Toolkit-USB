@@ -161,6 +161,42 @@ disk in Debian Installer. Stop if the correct disk cannot be identified or if
 only Ventoy devices are shown. The installer downloads the current Xibo package
 from the Displays server during installation.
 
+## Zorin OS Pro automatic install
+
+Choose **Zorin OS Pro (automatic install, choose disk)** in the Ventoy menu.
+Ubiquity starts directly. Language, keyboard, time zone, user and software
+options are answered automatically: en_US, US keyboard, America/New_York, user
+`vicpro` ("VicPro Admin") and hostname `zorin-pc`. Only the **Installation
+type** page is shown, so the technician always chooses the disk. Nothing is
+erased without that choice. The computer reboots by itself at the end. At first
+login, GDM asks for a new password, because the temporary one is expired. The
+Zorin welcome tour does not open at first login. The Tour app stays installed.
+
+How it works:
+
+- Zorin OS uses Ubiquity and casper, which load `/preseed.cfg` from the
+  initramfs (`casper-bottom/24preseed`). The Ventoy `injection` plugin extracts
+  `auto/zorin-inject.tar.gz` to the initramfs root.
+- `conf_replace` swaps `/boot/grub/grub.cfg` (UEFI) and
+  `/isolinux/menuentries.cfg` (legacy BIOS) for `auto/zorin-grub.cfg` and
+  `auto/zorin-isolinux.cfg`. These put `automatic-ubiquity noprompt` on the
+  kernel line instead of `maybe-ubiquity`. The original manual installer stays
+  available as the last entry.
+- `auto/zorin-auto.seed` is a template. This repository is public, so the
+  password hash is not stored in it. `deploy.sh` asks for the temporary
+  password, or reads a SHA-512 crypt hash from `ZORIN_PASSWORD_HASH`. It then
+  builds `zorin-inject.tar.gz` for the USB only. That archive stays out of the
+  public toolkit package, like the Xibo preseed.
+
+```bash
+ZORIN_PASSWORD_HASH="$(openssl passwd -6)" USB_MOUNT=/mnt/ventoy ./deploy.sh
+```
+
+The answers were checked against Zorin OS 18.1 Pro, and the install was tested
+on hardware with that ISO. Zorin publishes no unattended-install documentation.
+Before using a newer `Zorin-Pro_VTNORMAL.iso`, test one install. Zorin OS Pro
+Lite is not wired to this automation.
+
 ## Windows inventory tool
 
 Technicians can run:

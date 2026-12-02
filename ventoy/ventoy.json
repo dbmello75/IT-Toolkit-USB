@@ -3,6 +3,10 @@
     {
       "image": "/ISO/Linux/debian-13-netinst_VTNORMAL.iso",
       "alias": "Xibo iClient Install"
+    },
+    {
+      "image": "/ISO/Linux/Zorin-Pro_VTNORMAL.iso",
+      "alias": "Zorin OS Pro (automatic install, choose disk)"
     }
   ],
   "auto_install": [
@@ -33,6 +37,22 @@
       "iso": "/ISO/Linux/debian-13-netinst_VTNORMAL.iso",
       "org": "/boot/grub/grub.cfg",
       "new": "/auto/xibo-grub.cfg"
+    },
+    {
+      "iso": "/ISO/Linux/Zorin-Pro_VTNORMAL.iso",
+      "org": "/boot/grub/grub.cfg",
+      "new": "/auto/zorin-grub.cfg"
+    },
+    {
+      "iso": "/ISO/Linux/Zorin-Pro_VTNORMAL.iso",
+      "org": "/isolinux/menuentries.cfg",
+      "new": "/auto/zorin-isolinux.cfg"
+    }
+  ],
+  "injection": [
+    {
+      "image": "/ISO/Linux/Zorin-Pro_VTNORMAL.iso",
+      "archive": "/auto/zorin-inject.tar.gz"
     }
   ]
 }
