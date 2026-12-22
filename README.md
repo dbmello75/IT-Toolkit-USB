@@ -156,7 +156,12 @@ Zorin-Pro-Lite_VTNORMAL.sha256
 
 ## Xibo deployment
 
-Choose **Xibo iClient Install** in the Ventoy menu. Select the intended internal
+Choose **Xibo iClient Install Vx.xx YYYY-MM-DD** in the Ventoy menu.
+`deploy.sh` asks for the version (ENTER keeps `XIBO_DEFAULT_VERSION`; set
+`XIBO_VERSION` to skip the question). The date is `XIBO_RELEASE_DATE` in
+`deploy.sh`: when the deploy was last changed, not when the USB was written.
+On every correction, bump the version
+(1.01, 1.02...) and set the date to that day. Select the intended internal
 disk in Debian Installer. Stop if the correct disk cannot be identified or if
 only Ventoy devices are shown. The installer downloads the current Xibo package
 from the Displays server during installation.

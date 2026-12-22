@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Xibo installer release, shown in the Ventoy menu title.
+# The date is when this deploy was last changed, not when the USB was written:
+# update both lines by hand whenever the deploy changes.
+XIBO_DEFAULT_VERSION=1.00
+XIBO_RELEASE_DATE=2026-12-21
+
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DISPLAY_DIR="${DISPLAY_AUTOINSTALL_DIR:-$ROOT_DIR/../Displays/Players/AutoInstall}"
 USB_MOUNT=${USB_MOUNT:-}
@@ -28,11 +34,38 @@ if [[ ! -f "$DISPLAY_DIR/deploy.sh" ]]; then
 fi
 bash "$DISPLAY_DIR/deploy.sh" --check
 
+xibo_version=${XIBO_VERSION:-}
+if [[ "${1:-}" == "--check" ]]; then
+    xibo_version=${xibo_version:-$XIBO_DEFAULT_VERSION}
+elif [[ -z "$xibo_version" ]]; then
+    read -rp "Xibo installer version [$XIBO_DEFAULT_VERSION]: " xibo_version || xibo_version=""
+    xibo_version=${xibo_version:-$XIBO_DEFAULT_VERSION}
+fi
+xibo_version=${xibo_version#[Vv]}
+if [[ ! "$xibo_version" =~ ^[0-9]+\.[0-9]{2}$ ]]; then
+    echo "[FAIL] Invalid Xibo version: $xibo_version (expected format: 1.00)" >&2
+    exit 1
+fi
+xibo_title="Xibo iClient Install V$xibo_version $XIBO_RELEASE_DATE"
+echo "Ventoy menu title: $xibo_title"
+
 work_dir="$(mktemp -d)"
 trap 'rm -rf -- "$work_dir"' EXIT
 stage="$work_dir/files"
 mkdir -p "$stage"/{auto,config,tools,ventoy}
 cp -a "$ROOT_DIR/ventoy/." "$stage/ventoy/"
+python3 -I - "$stage/ventoy/ventoy.json" "$xibo_title" <<'PY'
+import json
+import sys
+from pathlib import Path
+path = Path(sys.argv[1])
+config = json.loads(path.read_text())
+entries = [e for e in config["menu_alias"] if e["alias"] == "Xibo iClient Install"]
+if len(entries) != 1:
+    sys.exit("[FAIL] ventoy.json must contain the alias 'Xibo iClient Install' exactly once.")
+entries[0]["alias"] = sys.argv[2]
+path.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n")
+PY
 cp -p "$ROOT_DIR"/tools/{update-usb.sh,update-usb.ps1,Windows-Info.cmd,Windows-Info.ps1} "$stage/tools/"
 cp "$ROOT_DIR"/auto/{en-us_bios-key.xml,en-us_safe-part.xml,pt-br_bios-key.xml,pt-br_safe-part.xml,zorin-grub.cfg,zorin-isolinux.cfg} "$stage/auto/"
 cp "$ROOT_DIR/config/manifest.json" "$stage/config/"
