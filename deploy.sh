@@ -4,7 +4,7 @@ set -euo pipefail
 # Xibo installer release, shown in the Ventoy menu title.
 # The date is when this deploy was last changed, not when the USB was written:
 # update both lines by hand whenever the deploy changes.
-XIBO_DEFAULT_VERSION=1.01
+XIBO_DEFAULT_VERSION=1.02
 XIBO_RELEASE_DATE=2026-12-21
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
