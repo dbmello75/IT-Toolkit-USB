@@ -8,7 +8,13 @@ XIBO_DEFAULT_VERSION=1.03
 XIBO_RELEASE_DATE=2026-12-23
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DISPLAY_DIR="${DISPLAY_AUTOINSTALL_DIR:-$ROOT_DIR/../Displays/Players/AutoInstall}"
+# VicPro keeps this submodule in Tools/. The second path covers checkouts from
+# before 2026-12-26, when it was at the VicPro root.
+DISPLAY_DIR="${DISPLAY_AUTOINSTALL_DIR:-}"
+if [[ -z "$DISPLAY_DIR" ]]; then
+    DISPLAY_DIR="$ROOT_DIR/../../Displays/Players/AutoInstall"
+    [[ -d "$DISPLAY_DIR" ]] || DISPLAY_DIR="$ROOT_DIR/../Displays/Players/AutoInstall"
+fi
 USB_MOUNT=${USB_MOUNT:-}
 PROFILE=${PROFILE:-full}
 REMOTE_SSH=${REMOTE_SSH:-remote}
