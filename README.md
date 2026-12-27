@@ -6,16 +6,16 @@ The repository is the source of truth. A technician USB can be updated from Wind
 
 ## VicPro integration
 
-The toolkit lives at `VicPro/IT-Toolkit-USB/`. It owns the single
+The toolkit lives at `VicPro/Tools/IT-Toolkit-USB/`. It owns the single
 `ventoy/ventoy.json` for the shared technician USB. The Xibo entry uses the
 preseed and GRUB configuration from `Displays/Players/AutoInstall/`.
 
 From the root of VicPro:
 
 ```bash
-git submodule update --init IT-Toolkit-USB
-./IT-Toolkit-USB/deploy.sh --check
-USB_MOUNT=/mnt/ventoy ./IT-Toolkit-USB/deploy.sh
+git submodule update --init Tools/IT-Toolkit-USB
+./Tools/IT-Toolkit-USB/deploy.sh --check
+USB_MOUNT=/mnt/ventoy ./Tools/IT-Toolkit-USB/deploy.sh
 ```
 
 Use the mounted Ventoy data partition as `USB_MOUNT`. The default profile is
